@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI SDLC on AWS: Architecture Design · Saurabh Singhal</title>
+<meta name="description" content="Reference architecture for an AI-enabled software delivery lifecycle on AWS: Bedrock AgentCore agents, a FINOS CALM knowledge graph on Neptune, security gates and end-to-end traceability.">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1220);--ink:light-dark(#14203a,#e7edf7);--mute:light-dark(#53617a,#9fb0cc);--line:light-dark(#dde4ef,#23314d);--soft:light-dark(#f1f5fc,#111b2f);--bp:light-dark(#1446a0,#0f2f6e);--hi:light-dark(#1446a0,#8db4ff);--ok:light-dark(#137a4b,#5fd39a);--acc:#ff5a4e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 "Source Serif 4",Georgia,serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.1;text-wrap:balance}
+h2{font-size:clamp(26px,3.4vw,34px);margin:0 0 14px}h3{font-size:20px;margin:28px 0 10px;color:var(--hi)}
+.col{max-width:780px;margin:0 auto;padding:0 max(5vw,16px)}
+html{scroll-padding-top:70px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.top{position:sticky;top:0;z-index:5;background:#0e3680;color:#fff;font:500 14px Inter}
+.top .in{display:flex;gap:4px;overflow-x:auto;padding:6px max(5vw,16px);align-items:center}
+.top a{flex:none;color:#fff;text-decoration:none;padding:10px 10px;border-radius:8px;opacity:.9}
+.top a:hover,.top a:focus-visible{background:#ffffff22;outline:none}
+.top .back{font-weight:600;background:#ffffff1a;margin-right:8px}
+.cover{background:var(--bp);color:#fff;padding:clamp(40px,6vw,80px) 0;background-image:linear-gradient(#ffffff10 1px,transparent 1px),linear-gradient(90deg,#ffffff10 1px,transparent 1px);background-size:32px 32px}
+.cover .col{max-width:1100px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px;align-items:center}
+.cover h1{font-size:clamp(34px,5vw,52px);margin:10px 0 16px}
+.kick{font:600 14px Inter;color:#ffd2cd}
+.cover p{color:#dfe8fb;margin:0}
+.facts{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:22px;font:14px Inter;color:#cfdcf8}.facts b{display:block;color:#fff;font-size:16px}
+.bars{background:#ffffff14;border:1px solid #ffffff33;border-radius:16px;padding:22px;font-family:Inter}
+.bars h4{margin:0 0 14px;font:600 15px Inter}
+.row{display:grid;grid-template-columns:92px minmax(0,1fr) 64px;gap:10px;align-items:center;margin:10px 0;font-size:14px}
+.row i{display:block;height:26px;border-radius:6px;background:#ffffff55}.row.s i{background:var(--acc)}
+.row span:last-child{text-align:right;font-weight:600;white-space:nowrap}
+.bars small{display:block;margin-top:10px;color:#cfdcf8;font-size:13px}
+section{padding:44px 0 8px}
+.sn{font:600 14px Inter;color:var(--acc)}
+.call{background:var(--soft);border-left:4px solid var(--acc);border-radius:0 12px 12px 0;padding:18px 22px;margin:22px 0}
+.call b{font-family:Inter}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:22px 0}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:14px 16px;font:14px/1.4 Inter;color:var(--mute)}
+.kpi b{display:block;font:700 26px "Space Grotesk";color:var(--hi);margin-bottom:4px}
+.scroll{overflow-x:auto;margin:18px 0}
+table{border-collapse:collapse;width:100%;font:14.5px/1.45 Inter}
+th{text-align:left;font-weight:600;color:var(--mute);border-bottom:2px solid var(--line);padding:10px 10px}
+td{border-bottom:1px solid var(--line);padding:10px 10px;vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+.g{color:var(--ok);font-weight:600}.r{color:var(--acc);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:18px 0}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px;font:14.5px/1.5 Inter}
+.card b{display:block;font:600 16px "Space Grotesk";margin-bottom:4px}
+.phase{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;border-top:1px solid var(--line);padding:16px 0}
+.phase span{font:600 14px Inter;color:var(--acc)}
+.phase b{font-family:"Space Grotesk";display:block}
+.note{font:13.5px/1.5 Inter;color:var(--mute);margin-top:10px}
+footer{margin-top:50px;background:#0e3680;color:#c9d6f2;font:14px Inter;text-align:center;padding:22px}
+footer a{color:#fff}
+@media(max-width:820px){.cover .col{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.phase{grid-template-columns:minmax(0,1fr);gap:4px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}.stack td:empty{display:none}}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:16px;overflow-x:auto;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace}
+code{font:0.88em ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);padding:1px 5px;border-radius:5px}pre code{background:none;padding:0}
+ol li,ul li{margin:6px 0}
+.flowc{counter-reset:s;list-style:none;padding:0;display:grid;gap:8px;font:15px/1.5 Inter}
+.flowc li{counter-increment:s;display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:start;margin:0}
+.flowc li::before{content:counter(s);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--bp);color:#fff;font:600 13px Inter}
+.arch{margin:22px 0;border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--soft);font-family:Inter}
+.lane{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:center}
+.lane>span{font:600 11.5px Inter;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.ns{display:flex;flex-wrap:wrap;gap:8px}
+.nd{flex:1 1 120px;text-align:center;font:600 13.5px/1.3 Inter;padding:10px 8px;border-radius:10px;background:var(--bg);border:1.5px solid var(--hi)}
+.nd small{display:block;font-weight:400;font-size:11.5px;color:var(--mute);margin-top:2px}
+.lane.core .nd{background:var(--acc);border-color:var(--acc);color:#fff}.lane.core .nd small{color:#ffe1de}
+.lk{height:22px;margin-left:132px;display:flex;justify-content:center;position:relative}
+.lk::before{content:"";width:2px;background:var(--hi)}
+.lk::after{content:"";position:absolute;bottom:0;border:6px solid transparent;border-top-color:var(--hi);border-bottom:0}
+.side{margin:16px 0 0 132px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}
+.side div{font:500 12.5px/1.4 Inter;padding:9px 10px;border-radius:10px;border:1.5px dashed var(--hi);color:var(--mute);text-align:center}
+.side b{display:block;color:var(--ink);font-weight:600}
+.pr{border-left:3px solid var(--acc);padding:2px 0 2px 12px;margin:12px 0;font:14px/1.45 Inter;color:#dfe8fb}.pr b{display:block;color:#fff;font-size:15px}
+.chain{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font:500 13.5px Inter;margin:14px 0}
+.chain span{padding:6px 10px;border-radius:999px;border:1px solid var(--line);background:var(--soft)}
+.chain i{color:var(--mute);font-style:normal}
+@media(max-width:600px){.lane{grid-template-columns:minmax(0,1fr);gap:6px}.lk,.side{margin-left:0}}
+</style>
+
+</head>
+<body>
+<nav class="top"><div class="in">
+<a class="back" href="../index.html#architecture">← Saurabh Singhal</a>
+<a href="#overview">Overview</a><a href="#calm">CALM model</a><a href="#discovery">Discovery</a><a href="#graph">Knowledge graph</a><a href="#agents">Agents</a><a href="#state">Agent state</a><a href="#gates">Gates</a><a href="#observability">Observability</a><a href="#scale">Scaling</a><a href="#iac">IaC &amp; rollout</a>
+</div></nav>
+
+<header class="cover"><div class="col">
+  <div>
+    <div class="kick">Architecture design · AI-enabled SDLC · December 2026</div>
+    <h1>AI SDLC on AWS: Architecture Design</h1>
+    <p>A reference architecture that turns a user story into a human-reviewed pull request. AI agents on Amazon Bedrock AgentCore do the work, every step is checked against an organisation-wide FINOS CALM knowledge graph, and every step is traced from intake to merge.</p>
+    <div class="facts"><div>Author<b>Saurabh Singhal</b></div><div>Platform<b>AWS · Bedrock AgentCore</b></div><div>Architecture model<b>FINOS CALM · Neptune</b></div></div>
+  </div>
+  <div class="bars">
+    <h4>Design principles</h4>
+    <div class="pr"><b>Grounded</b>Every agent output is validated against the CALM model before it moves on.</div>
+    <div class="pr"><b>Governed</b>Agents reach systems only through policy-checked tools, and no agent can merge.</div>
+    <div class="pr"><b>Traceable</b>One trace ID links story, analysis, code, gates, approver and deploy.</div>
+    <div class="pr"><b>Multi-tenant</b>Onboarding a team is configuration, not new infrastructure.</div>
+  </div>
+</div></header>
+
+<main class="col">
+<section id="overview">
+  <div class="sn">01</div><h2>Overview</h2>
+  <p>The platform turns a user story into a human-reviewed pull request. Agents analyse the story against the knowledge graph, write a technical analysis, change code in each affected repository and open pull requests that pass the same security and process gates as any human change.</p>
+  <p><b>In scope:</b> discovery of client architectures into CALM, the knowledge graph, the agent workflow, security and process gates, agent state, observability and organisation-wide scaling. <b>Out of scope for the first release:</b> automatic merge or deploy without a human. A person always approves the pull request.</p>
+
+  <div class="arch" role="img" aria-label="AI SDLC architecture: Jira stories trigger a Step Functions workflow; AgentCore agents use Gateway tools to reach the knowledge graph, GitHub, Jira and scanners; pull requests pass security gates and human review; discovery pipelines keep the CALM knowledge graph current">
+    <div class="lane"><span>Intake</span><div class="ns"><div class="nd">Jira user story<small>Webhook · trace ID</small></div><div class="nd">Step Functions<small>Story workflow · run record</small></div></div></div>
+    <div class="lk"></div>
+    <div class="lane core"><span>Agents</span><div class="ns"><div class="nd">Story Analysis</div><div class="nd">Tech Analysis Writer</div><div class="nd">Code Change</div><div class="nd">Gate Fixer</div><div class="nd">PR &amp; Review</div></div></div>
+    <div class="lk"></div>
+    <div class="lane"><span>Tools</span><div class="ns"><div class="nd">AgentCore Gateway<small>MCP tools · Cedar policy</small></div><div class="nd">Code Interpreter<small>Build · test · CALM CLI</small></div><div class="nd">AgentCore Memory<small>Session · team</small></div></div></div>
+    <div class="lk"></div>
+    <div class="lane"><span>Systems</span><div class="ns"><div class="nd">Knowledge graph<small>Neptune · CALM</small></div><div class="nd">GitHub repos<small>ai/* branches</small></div><div class="nd">Security gates<small>SAST · SCA · DAST</small></div><div class="nd">Human review<small>CODEOWNERS</small></div></div></div>
+    <div class="side"><div><b>Discovery pipelines</b>Repos → CALM → graph, on merge and nightly</div><div><b>Observability</b>OpenTelemetry · AgentCore · X-Ray</div><div><b>Multi-tenant</b>Tenant per business unit</div></div>
+  </div>
+
+  <h3>End-to-end flow</h3>
+  <ol class="flowc">
+    <li><span>A user story arrives from Jira by webhook and starts a workflow run with a trace ID.</span></li>
+    <li><span>The <b>Story Analysis agent</b> reads the story and queries the knowledge graph for affected components, owners and downstream dependencies.</span></li>
+    <li><span>The agent writes a <b>Tech Analysis document</b>: scope, impacted CALM nodes and relationships, required changes per repo, risks and test plan. It is validated against the CALM model.</span></li>
+    <li><span>A human can approve the analysis (an optional gate, configurable per team).</span></li>
+    <li><span>The <b>Code Change agent</b> makes changes in each affected repo in a sandbox, and the CALM model is updated to match.</span></li>
+    <li><span>Pipeline gates run: SAST, SCA, DAST, CALM validation and traceability.</span></li>
+    <li><span>The agent opens the pull requests, links the story and analysis document, and requests a human review.</span></li>
+    <li><span>Review comments return to the agent for fixes until the human approves. The workflow then closes and the graph is refreshed after merge.</span></li>
+  </ol>
+</section>
+
+<section id="calm">
+  <div class="sn">02</div><h2>CALM model</h2>
+  <p>FINOS CALM (Common Architecture Language Model) is the single schema for everything in the graph. Each client architecture is a CALM JSON document kept in Git, and the graph is built from those documents. Agents never invent component types: they must use the organisation's CALM patterns.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>CALM element</th><th>What it holds</th><th>Examples</th></tr></thead><tbody>
+    <tr><td data-l="Element"><b>Node</b></td><td data-l="Holds">One component, with <code>unique-id</code>, <code>node-type</code>, <code>name</code>, <code>description</code></td><td data-l="Examples">Service, repo, database, queue or topic, API gateway, middleware (MQ, ESB, cache), external system, team</td></tr>
+    <tr><td data-l="Element"><b>Relationship</b></td><td data-l="Holds">How two nodes depend on each other: <code>interacts</code>, <code>connects</code>, <code>deployed-in</code>, <code>composed-of</code>, with a protocol</td><td data-l="Examples">Service A calls service B over HTTPS; a service writes to Postgres; a repo is composed of three services</td></tr>
+    <tr><td data-l="Element"><b>Interface</b></td><td data-l="Holds">The contract on a node that a relationship uses</td><td data-l="Examples">REST endpoint, Kafka topic schema, DB schema, gRPC proto</td></tr>
+    <tr><td data-l="Element"><b>Control</b></td><td data-l="Holds">A requirement on a node or relationship, with the evidence that proves it</td><td data-l="Examples">Encryption at rest, SAST passed, data classification, architecture board approval</td></tr>
+    <tr><td data-l="Element"><b>Metadata</b></td><td data-l="Holds">Extra context</td><td data-l="Examples">Owning team, repo URL, language, criticality, cost centre, last scanned commit</td></tr>
+    <tr><td data-l="Element"><b>Flow</b></td><td data-l="Holds">A business transaction across several relationships</td><td data-l="Examples">"Place order" from web client to payment provider</td></tr>
+    <tr><td data-l="Element"><b>Pattern</b></td><td data-l="Holds">An approved template an architecture must match</td><td data-l="Examples">Standard microservice, event-driven consumer</td></tr>
+  </tbody></table></div>
+  <p><b>Organisation extensions</b> are kept as a versioned CALM standard in a shared repo: node types for <code>code-repository</code>, <code>middleware</code> and <code>pipeline</code>, and metadata keys for <code>owner-team</code>, <code>source-commit</code> and <code>confidence</code> (how certain discovery is about an inferred link).</p>
+  <p>The CALM CLI (<code>@finos/calm-cli</code>) validates every architecture against its pattern in CI, and the agents call the same validation before they publish anything.</p>
+</section>
+
+<section id="discovery">
+  <div class="sn">03</div><h2>Discovery pipelines</h2>
+  <p>Discovery runs on every merge to a default branch and nightly as a full rescan. It turns what is in client repos into CALM, then into the graph. Anything it infers carries a confidence score, and low-confidence links go to a human review queue instead of straight into the graph.</p>
+  <ol class="flowc">
+    <li><span><b>Trigger.</b> A GitHub webhook (push or merge) or the nightly EventBridge Scheduler rule puts a job on an SQS queue, one message per repo.</span></li>
+    <li><span><b>Extract (static, deterministic).</b> Fargate tasks or CodeBuild jobs clone the repo and parse dependency manifests (<code>package.json</code>, <code>pom.xml</code>, <code>build.gradle</code>, <code>requirements.txt</code>, <code>go.mod</code>), infrastructure as code (CDK, Terraform, CloudFormation, Helm, Kubernetes), API contracts (OpenAPI, AsyncAPI, protobuf, GraphQL), config files (connection strings, endpoints, topic names) and ownership files (CODEOWNERS, Backstage <code>catalog-info.yaml</code>).</span></li>
+    <li><span><b>Extract (runtime, optional).</b> X-Ray service maps and VPC Flow Logs confirm calls that static parsing missed.</span></li>
+    <li><span><b>Enrich.</b> A Bedrock model reads the extracted facts with READMEs and code snippets. It names components, fills descriptions and proposes relationships that parsers cannot prove. Its output must pass CALM schema validation.</span></li>
+    <li><span><b>Model.</b> Everything merges into one CALM document per system. Stable <code>unique-id</code>s come from repo, path and resource name, so a rescan updates nodes instead of duplicating them.</span></li>
+    <li><span><b>Validate.</b> CALM CLI validation runs against the organisation's patterns. Failures open a ticket for the owning team.</span></li>
+    <li><span><b>Load.</b> The CALM JSON is written to versioned S3 and Git, then upserted into the graph. Deleted components are marked retired, not removed, so history queries still work.</span></li>
+  </ol>
+  <p>The pipeline is a Step Functions state machine per repo, so each run has its own trace and retry policy.</p>
+</section>
+
+<section id="graph">
+  <div class="sn">04</div><h2>Knowledge graph</h2>
+  <div class="call"><b>Recommendation:</b> Amazon Neptune Database (serverless), queried with openCypher. It runs inside the VPC, uses IAM authentication, scales read replicas automatically and keeps everything in AWS. Neo4j (AuraDB or self-managed on EKS) is the alternative where a team already runs it or needs its Graph Data Science library. All queries are openCypher, so the choice stays reversible.</div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Option</th><th>Strengths</th><th>Trade-offs</th></tr></thead><tbody>
+    <tr><td data-l="Option"><b>Neptune Database serverless</b></td><td data-l="Strengths">AWS-native, IAM, VPC, backups, scales with load</td><td data-l="Trade-offs">Fewer built-in graph algorithms</td></tr>
+    <tr><td data-l="Option"><b>Neptune Analytics</b></td><td data-l="Strengths">In-memory algorithms (PageRank, shortest path, community detection)</td><td data-l="Trade-offs">Separate store, loaded from Neptune or S3 snapshots</td></tr>
+    <tr><td data-l="Option"><b>Neo4j</b></td><td data-l="Strengths">Mature tooling, Bloom visualisation, GDS library</td><td data-l="Trade-offs">Licence cost; runs outside native AWS IAM</td></tr>
+  </tbody></table></div>
+  <h3>Mapping CALM to the graph</h3>
+  <ul>
+    <li>A CALM node becomes a vertex labelled with its <code>node-type</code> (<code>Service</code>, <code>Database</code>, <code>Repo</code>, <code>Middleware</code>, <code>Team</code>), with all metadata as properties.</li>
+    <li>A CALM relationship becomes an edge (<code>INTERACTS</code>, <code>CONNECTS</code>, <code>DEPLOYED_IN</code>, <code>COMPOSED_OF</code>) carrying protocol and confidence.</li>
+    <li>Controls become <code>Control</code> vertices linked by <code>HAS_CONTROL</code>, with status and an evidence link.</li>
+    <li>Each discovery run is a <code>Snapshot</code> vertex, so the graph can answer "what changed since last week".</li>
+    <li>Every vertex carries <code>tenant</code> and <code>system</code> properties for filtering and access control.</li>
+  </ul>
+  <h3>Core traversal queries</h3>
+  <p>Indexed on <code>unique-id</code>, <code>tenant</code> and <code>name</code>; depth is always bounded.</p>
+<pre><code>// Blast radius: everything that depends on a component, up to 4 hops
+MATCH (c {`unique-id`: $id})&lt;-[:INTERACTS|CONNECTS*1..4]-(d)
+RETURN DISTINCT d.`unique-id`, d.name, labels(d), d.`owner-team`
+
+// Repos and owners to touch for a story's components
+MATCH (c)-[:COMPOSED_OF|DEPLOYED_IN*0..2]-(r:Repo)
+WHERE c.`unique-id` IN $ids
+RETURN DISTINCT r.url, r.`owner-team`
+
+// Controls failing on the impacted path
+MATCH (c {`unique-id`: $id})&lt;-[:INTERACTS*0..3]-(d)-[:HAS_CONTROL]-&gt;(k:Control {status: 'failing'})
+RETURN d.name, k.name, k.evidence</code></pre>
+  <p><b>Performance:</b> bound every variable-length path, start from an indexed vertex, cache the most frequent blast-radius answers in ElastiCache keyed by snapshot ID, and run heavy analytics (most-depended-on services, cycles) on a nightly copy in Neptune Analytics.</p>
+</section>
+
+<section id="agents">
+  <div class="sn">05</div><h2>AI agents on Bedrock AgentCore</h2>
+  <p>Each agent is a small, single-purpose container on AgentCore Runtime, written with Strands Agents or LangGraph and calling Claude models through Bedrock. Agents reach the graph, Jira, GitHub and the scanners only through AgentCore Gateway tools, so every call is authenticated, policy-checked and traced.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Agent</th><th>Input</th><th>Output</th><th>Main tools</th></tr></thead><tbody>
+    <tr><td data-l="Agent"><b>Story Analysis</b></td><td data-l="Input">Jira story, acceptance criteria</td><td data-l="Output">Impacted CALM nodes, open questions</td><td data-l="Tools">Graph queries, Jira, CALM docs search</td></tr>
+    <tr><td data-l="Agent"><b>Tech Analysis Writer</b></td><td data-l="Input">Impacted nodes, blast radius, controls</td><td data-l="Output">Tech Analysis document with proposed CALM changes</td><td data-l="Tools">Graph, doc templates, CALM validate</td></tr>
+    <tr><td data-l="Agent"><b>Code Change</b></td><td data-l="Input">Approved analysis, repo list</td><td data-l="Output">Branches and commits per repo, updated CALM JSON</td><td data-l="Tools">GitHub, Code Interpreter sandbox, build and unit test</td></tr>
+    <tr><td data-l="Agent"><b>Gate Fixer</b></td><td data-l="Input">Failing SAST, SCA or CALM findings</td><td data-l="Output">Fix commits, or a note explaining why not</td><td data-l="Tools">Scanner results, GitHub</td></tr>
+    <tr><td data-l="Agent"><b>PR &amp; Review</b></td><td data-l="Input">Branches, analysis document</td><td data-l="Output">PRs with story link, impact summary and CODEOWNERS reviewers; replies to review comments</td><td data-l="Tools">GitHub</td></tr>
+  </tbody></table></div>
+  <h3>AgentCore services used</h3>
+  <ul>
+    <li><b>Runtime:</b> hosts each agent with per-session isolation and asynchronous long-running jobs.</li>
+    <li><b>Gateway:</b> exposes the graph query API, Jira, GitHub and scanner APIs (Lambda or OpenAPI) as MCP tools.</li>
+    <li><b>Identity:</b> agents act on behalf of the requesting user or a service identity; OAuth tokens for GitHub and Jira never enter prompts.</li>
+    <li><b>Policy:</b> Cedar rules on every tool call, for example "the Code Change agent may push only to <code>ai/*</code> branches" and "no agent may merge".</li>
+    <li><b>Memory:</b> session context and long-term team knowledge (see Agent state).</li>
+    <li><b>Code Interpreter:</b> runs builds, tests and the CALM CLI in a sandbox.</li>
+    <li><b>Observability and Evaluations:</b> traces every step; Evaluations scores analysis quality against a test set of past stories.</li>
+    <li><b>Registry:</b> catalogues agents and tools so teams can find and reuse them.</li>
+  </ul>
+  <div class="call"><b>CALM validation of agent output.</b> No agent output moves forward unless (1) every component it names exists in the graph or is declared as a new CALM node, (2) its proposed CALM diff passes <code>calm validate</code> against the organisation pattern, and (3) required controls for the touched nodes are present. A failure returns the output to the agent with the errors, at most three times, then escalates to a human.</div>
+</section>
+
+<section id="state">
+  <div class="sn">06</div><h2>Agent state</h2>
+  <p>State is split into layers, so an agent can crash or a reviewer can take two days and the run still resumes exactly where it stopped.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Layer</th><th>Store</th><th>What it holds</th><th>Lifetime</th></tr></thead><tbody>
+    <tr><td data-l="Layer"><b>Workflow state</b></td><td data-l="Store">Step Functions (Standard)</td><td data-l="Holds">Current step, retries, pauses for human approval</td><td data-l="Lifetime">Up to one year per run</td></tr>
+    <tr><td data-l="Layer"><b>Run record</b></td><td data-l="Store">DynamoDB <code>aisdlc-runs</code> (tenant + story ID)</td><td data-l="Holds">Status, trace ID, links to analysis, branches, PRs, gate results, approver</td><td data-l="Lifetime">Permanent, for audit</td></tr>
+    <tr><td data-l="Layer"><b>Agent memory</b></td><td data-l="Store">AgentCore Memory</td><td data-l="Holds">Short-term session context; long-term team conventions, review feedback, recurring fixes</td><td data-l="Lifetime">Per session; per team namespace</td></tr>
+    <tr><td data-l="Layer"><b>Artifacts</b></td><td data-l="Store">S3 (versioned)</td><td data-l="Holds">Analysis documents, CALM diffs, scanner reports, prompt and response logs</td><td data-l="Lifetime">Lifecycle rules, e.g. one year</td></tr>
+  </tbody></table></div>
+  <p><b>Human-in-the-loop pauses</b> use the Step Functions task token pattern. The workflow stores a token in DynamoDB and waits; the GitHub review or Jira approval webhook calls back with the token and the run continues.</p>
+  <ul>
+    <li>Agents are stateless between steps. Everything they need is passed in from the run record, so any step can be retried or replayed.</li>
+    <li>Each step writes its output to S3 and DynamoDB before the next step starts, idempotently, keyed by run ID and step.</li>
+    <li>Long-term memory is namespaced by tenant and team, so one team's learnings never leak into another's prompts.</li>
+    <li>Optimistic locking on the run record prevents concurrent events, such as two review comments at once, from racing.</li>
+  </ul>
+</section>
+
+<section id="gates">
+  <div class="sn">07</div><h2>Security-as-code and process-as-code gates</h2>
+  <p>Gates are defined as code in a shared repo (policy files plus reusable GitHub Actions or CodePipeline stages), versioned and owned by the platform team. Every AI-generated pull request goes through the same gates as a human one, plus the CALM checks. A gate failure blocks the merge, and the Gate Fixer agent gets one attempt before a human is asked.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Gate</th><th>When</th><th>Example tools</th><th>Blocks merge when</th></tr></thead><tbody>
+    <tr><td data-l="Gate"><b>SAST</b></td><td data-l="When">Every PR</td><td data-l="Tools">Semgrep, CodeQL, CodeGuru Security</td><td data-l="Blocks">High or critical finding</td></tr>
+    <tr><td data-l="Gate"><b>SCA and licences</b></td><td data-l="When">Every PR</td><td data-l="Tools">Dependabot, OWASP Dependency-Check, Snyk; Amazon Inspector for images</td><td data-l="Blocks">Known exploitable CVE or banned licence</td></tr>
+    <tr><td data-l="Gate"><b>Secrets</b></td><td data-l="When">Every PR</td><td data-l="Tools">gitleaks, GitHub secret scanning</td><td data-l="Blocks">Any secret found</td></tr>
+    <tr><td data-l="Gate"><b>IaC policy</b></td><td data-l="When">PRs touching IaC</td><td data-l="Tools">cdk-nag, Checkov, OPA/Conftest</td><td data-l="Blocks">Policy violation</td></tr>
+    <tr><td data-l="Gate"><b>CALM conformance</b></td><td data-l="When">Every PR</td><td data-l="Tools">CALM CLI against the organisation pattern</td><td data-l="Blocks">Drift from pattern or missing required control</td></tr>
+    <tr><td data-l="Gate"><b>DAST</b></td><td data-l="When">After deploy to an ephemeral or staging environment</td><td data-l="Tools">OWASP ZAP</td><td data-l="Blocks">High finding on changed endpoints</td></tr>
+    <tr><td data-l="Gate"><b>Traceability</b></td><td data-l="When">Every PR</td><td data-l="Tools">Custom check</td><td data-l="Blocks">No linked story, analysis document or CALM diff</td></tr>
+    <tr><td data-l="Gate"><b>Human review</b></td><td data-l="When">Every AI PR</td><td data-l="Tools">Branch protection, CODEOWNERS</td><td data-l="Blocks">No approval from a code owner</td></tr>
+  </tbody></table></div>
+  <h3>Traceability chain</h3>
+  <div class="chain"><span>Story</span><i>→</i><span>Run ID</span><i>→</i><span>Analysis doc</span><i>→</i><span>CALM diff</span><i>→</i><span>Commits</span><i>→</i><span>PR</span><i>→</i><span>Gate results</span><i>→</i><span>Approver</span><i>→</i><span>Deploy</span></div>
+  <p>Each link is stored in the run record and written back to the graph as edges, so an auditor can start from any one of them.</p>
+</section>
+
+<section id="observability">
+  <div class="sn">08</div><h2>Observability</h2>
+  <p>One trace ID follows a story from the Jira webhook to the merged pull request. Every component emits OpenTelemetry, collected by AgentCore Observability (built on CloudWatch) and X-Ray, so an engineer can open one story and see every agent step, tool call, graph query and gate result in order.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Level</th><th>What is captured</th><th>Where to look</th></tr></thead><tbody>
+    <tr><td data-l="Level"><b>Workflow</b></td><td data-l="Captured">Step timings, retries, human waits, failures</td><td data-l="Where">Step Functions execution view; CloudWatch dashboard per tenant</td></tr>
+    <tr><td data-l="Level"><b>Agent</b></td><td data-l="Captured">Each model call: redacted prompt and response, tokens, latency, cost, reasoning steps</td><td data-l="Where">AgentCore Observability traces and sessions</td></tr>
+    <tr><td data-l="Level"><b>Tool</b></td><td data-l="Captured">Every Gateway call: arguments, result size, policy decision</td><td data-l="Where">AgentCore traces, Gateway logs</td></tr>
+    <tr><td data-l="Level"><b>Knowledge graph</b></td><td data-l="Captured">Query text, hops, rows, latency, cache hit</td><td data-l="Where">Neptune slow query log, custom spans</td></tr>
+    <tr><td data-l="Level"><b>Discovery</b></td><td data-l="Captured">Repos scanned; nodes added, changed or retired; low-confidence links</td><td data-l="Where">Discovery dashboard, CloudWatch metrics</td></tr>
+    <tr><td data-l="Level"><b>Gates</b></td><td data-l="Captured">Findings by gate and severity, fix attempts</td><td data-l="Where">Pipeline logs, Security Hub</td></tr>
+    <tr><td data-l="Level"><b>Business</b></td><td data-l="Captured">Stories processed, story-to-PR time, PR acceptance rate, review rounds, cost per story</td><td data-l="Where">QuickSight or Grafana on DynamoDB and S3 data</td></tr>
+  </tbody></table></div>
+  <ul>
+    <li><b>Debugging:</b> the PR description and analysis document both carry the run ID and a link to its trace. Any run can be replayed step by step from stored inputs, with a newer prompt or model, to compare results.</li>
+    <li><b>Impact analysis:</b> a story impact view shows the graph neighbourhood the agent used, what it changed and which downstream owners were notified.</li>
+    <li><b>Alarms:</b> stuck runs (no step for 24 hours outside a human wait), gate failure rate, agent error rate, model cost per tenant over budget, and failing discovery runs.</li>
+  </ul>
+</section>
+
+<section id="scale">
+  <div class="sn">09</div><h2>Scaling across the organisation</h2>
+  <p>The platform runs as a shared service in one platform account, with a tenant per business unit. Nothing is hard-wired to one team, so onboarding a team is configuration, not new infrastructure.</p>
+  <ul>
+    <li><b>Accounts:</b> AWS Organizations with separate platform, shared-services (graph, discovery) and log-archive accounts, each with dev, staging and prod. Client repos stay where they are; discovery reads them through a GitHub App.</li>
+    <li><b>Tenancy:</b> every request carries a tenant ID. Graph vertices, DynamoDB items, S3 prefixes, Memory namespaces and Cedar policies are all scoped by it. Cross-tenant edges, such as a shared payments service, are readable but changeable only by the owning tenant.</li>
+    <li><b>Throughput:</b> stories and discovery jobs flow through SQS with per-tenant concurrency limits. AgentCore Runtime and Neptune serverless scale with load; Bedrock cross-region inference profiles and provisioned throughput cover model quota peaks.</li>
+    <li><b>Onboarding a team:</b> register repos in the GitHub App, add a tenant config (Jira project, CALM pattern, gate profile, reviewers, budget), run the first discovery and review low-confidence links. Target: one day per team.</li>
+    <li><b>Security:</b> private VPC endpoints for Bedrock, Neptune and S3; KMS keys per tenant; no source code or secrets in prompts beyond what a step needs; Bedrock Guardrails for PII; all agent actions in CloudTrail.</li>
+    <li><b>Cost control:</b> budget per tenant with alarms, a smaller model for classification steps and a stronger model for analysis and code, prompt caching for CALM and graph context, and scale-to-zero where possible.</li>
+  </ul>
+</section>
+
+<section id="iac">
+  <div class="sn">10</div><h2>Infrastructure as code and rollout</h2>
+  <p>A CDK (TypeScript) application with one stack per concern. Tenants are a config file read at synth time, so adding one is a pull request to that file.</p>
+  <div class="scroll"><table class="stack"><thead><tr><th>Stack</th><th>Main resources</th></tr></thead><tbody>
+    <tr><td data-l="Stack"><code>NetworkStack</code></td><td data-l="Resources">VPC, private subnets, VPC endpoints (Bedrock, S3, DynamoDB, Neptune, Secrets Manager)</td></tr>
+    <tr><td data-l="Stack"><code>GraphStack</code></td><td data-l="Resources">Neptune serverless cluster, Neptune Analytics graph, ElastiCache, graph query API (Lambda)</td></tr>
+    <tr><td data-l="Stack"><code>DiscoveryStack</code></td><td data-l="Resources">SQS, EventBridge schedule, Step Functions, Fargate or CodeBuild extractors, S3 CALM store</td></tr>
+    <tr><td data-l="Stack"><code>AgentStack</code></td><td data-l="Resources">AgentCore Runtime agents, Gateway and tool targets, Identity providers, Cedar policy, Memory</td></tr>
+    <tr><td data-l="Stack"><code>WorkflowStack</code></td><td data-l="Resources">Step Functions story workflow, DynamoDB run table, Jira and GitHub webhooks (API Gateway + Lambda)</td></tr>
+    <tr><td data-l="Stack"><code>GatesStack</code></td><td data-l="Resources">Shared pipeline definitions, scanner configs, CALM standards repo wiring</td></tr>
+    <tr><td data-l="Stack"><code>ObservabilityStack</code></td><td data-l="Resources">Dashboards, alarms, X-Ray groups, log retention, budgets</td></tr>
+  </tbody></table></div>
+  <h3>Pilot</h3>
+  <ol>
+    <li>Select two related client repos and one Jira project.</li>
+    <li>Run discovery and review the CALM model with the owning team.</li>
+    <li>Take five real stories end to end through to pull request review.</li>
+    <li>Measure analysis accuracy (human-scored), story-to-PR time, PR acceptance rate, gate pass rate and cost per story.</li>
+  </ol>
+  <h3>Decisions confirmed per organisation</h3>
+  <p>Repository hosting (GitHub, GitHub Enterprise Server, GitLab or Bitbucket), Neptune versus an existing Neo4j estate, where Tech Analysis documents live (Confluence, the repo or both), which scanners are already licensed, which Claude models are approved in the target Bedrock region, and data-residency rules for sending source code to Bedrock.</p>
+  <p class="note">References: <a href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html">Amazon Bedrock AgentCore Developer Guide</a> · <a href="https://calm.finos.org/introduction/what-is-calm">FINOS CALM</a>.</p>
+</section>
+</main>
+<footer>© <span id="yr"></span> Saurabh Singhal · <a href="../index.html#architecture">Back to profile</a></footer>
+<script>document.getElementById("yr").textContent=new Date().getFullYear();</script>
+</body>
+</html>

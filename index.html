@@ -148,12 +148,12 @@ footer{background:var(--bp2);color:#c9d6f2;font-size:14px;text-align:center;padd
 </div></section>
 
 <section class="band" id="whitepapers"><div class="wrap">
-  <div class="head"><div><h2>White papers</h2><p>Long-form analysis on healthcare economics, platform engineering, FinOps and AI in software delivery.</p></div></div>
+  <div class="head"><div><h2>White papers</h2><p>Long-form analysis and architecture designs on AI in software delivery, healthcare economics and FinOps.</p></div></div>
   <div class="grid" id="wpList"></div>
 </div></section>
 
 <section class="band alt" id="architecture"><div class="wrap">
-  <div class="head"><div><h2>Architecture</h2><p>Reference designs for platforms my teams have built and run in production.</p></div>
+  <div class="head"><div><h2>Architecture</h2><p>Reference designs for platforms I have led, architected and delivered.</p></div>
     <div class="tabs" id="archTabs" role="tablist" aria-label="Select an architecture"></div></div>
   <div id="archView" role="tabpanel" aria-live="polite"></div>
 </div></section>
@@ -226,10 +226,10 @@ const CERTIFICATES=[
 {title:"B.Sc. Information Technology",issuer:"Guru Nanak Dev University · 2004",type:"Education",link:""}
 ];
 
-// White papers — status: "Published" | "Upcoming"
+// White papers — status: "Published" | "Architecture design" | "Upcoming"
 const WHITEPAPERS=[
+{title:"AI SDLC on AWS: Architecture Design",summary:"A reference architecture that turns user stories into human-reviewed pull requests using Bedrock AgentCore agents, a FINOS CALM knowledge graph, security-as-code gates and end-to-end traceability.",status:"Architecture design",date:"December 2026",link:"whitepapers/aisdlc-aws.html"},
 {title:"Medical Tourism to India: A Path to Restoring US Health Insurer Profitability",summary:"A Medical Value Travel programme with JCI-accredited Apollo, Max, Fortis and Medanta hospitals, modelling $12.8M–$38.5M in net annual savings for a 1M-member plan at 5–15% adoption.",status:"Published",date:"November 2026",link:"whitepapers/us-healthcare.html"},
-{title:"Knowledge-Graph-Driven AI for Software Delivery",summary:"How a graph of code, ownership and dependencies lets AI assistants safely evolve a monorepo shared by 10+ teams.",status:"Upcoming",date:"",link:""},
 {title:"FinOps in Practice: Consolidation, Right-Sizing and Cost Governance",summary:"Lessons from $660K+ in cloud and environment savings across healthcare and energy analytics platforms.",status:"Upcoming",date:"",link:""},
 {title:"Connecting Domain Data to LLMs with MCP and AWS Bedrock",summary:"Exposing analytical databases to language models through MCP servers, with governance and measurable efficiency gains.",status:"Upcoming",date:"",link:""}
 ];
@@ -248,18 +248,18 @@ const ARCHITECTURE=[
  decisions:["Agentic routing sends each question to the right tool: document retrieval, structured query or time-series lookup.","An MCP server gives the model governed, read-only access to the Upstream database instead of bespoke integrations.","Answers are grounded in retrieved sources and return the underlying data series alongside the narrative."],
  outcomes:[["Hours → minutes","analyst research time"],["30%","analyst efficiency gain"]],
  tech:"LangChain · LangGraph · AWS Bedrock · MCP · Python"},
-{tab:"AI-enabled SDLC",domain:"Engineering productivity · Wood Mackenzie",title:"Knowledge-graph AI SDLC framework",
- text:"A shared framework that gives AI coding assistants accurate context about a large monorepo so that changes stay consistent across teams.",
+{tab:"AI-enabled SDLC",domain:"Reference architecture · AWS",title:"AI SDLC on AWS",
+ text:"An agentic delivery platform that turns a user story into a human-reviewed pull request, grounded in an organisation-wide architecture knowledge graph.",
  tiers:[
-  {name:"Teams",nodes:[["10+ engineering teams","Shared monorepo"],["CI pipeline","Build and test"]]},
-  {name:"AI assistance",core:true,nodes:[["Coding agents","Implement changes"],["Review checks","Standards and impact"]]},
-  {name:"Context",nodes:[["Knowledge graph","Code, owners, dependencies"],["MCP context server","Served to agents"]]},
-  {name:"Source",nodes:[["Monorepo","Services and libraries"],["Engineering standards","Docs and conventions"]]}
+  {name:"Intake",nodes:[["Jira user story","Webhook · trace ID"],["Step Functions","Story workflow"]]},
+  {name:"Agents",core:true,nodes:[["Story analysis","Impact and scope"],["Code change","Per-repo branches"],["PR and review","Human approval"]]},
+  {name:"Tools",nodes:[["AgentCore Gateway","MCP tools · Cedar policy"],["Code Interpreter","Build, test, validate"]]},
+  {name:"Context",nodes:[["Knowledge graph","FINOS CALM · Neptune"],["Security gates","SAST · SCA · DAST"]]}
  ],
- foundation:"Graph refreshed from the repository on every merge",
- decisions:["The knowledge graph models modules, ownership and dependencies so agents understand the impact of a change before making it.","Context is served through MCP, keeping the framework independent of any single assistant.","Quality checks run in CI so AI-assisted changes meet the same bar as any other change."],
- outcomes:[["50%","engineering productivity gain"],["10+","teams on one framework"]],
- tech:"Knowledge graph · MCP · AWS Bedrock · CI/CD"},
+ foundation:"Discovery pipelines keep the CALM graph current from every repository",
+ decisions:["Every component is modelled in FINOS CALM, so agents work from one validated architecture schema instead of guessing.","Agents reach Jira, GitHub, the graph and scanners only through policy-checked Gateway tools; no agent can merge.","One trace ID links story, analysis, commits, gate results and approver for full auditability."],
+ outcomes:[["50%","productivity gain from the knowledge-graph SDLC approach"],["10+","teams on one framework"]],
+ tech:"Bedrock AgentCore · LangGraph · FINOS CALM · Neptune · Step Functions · CDK",link:"whitepapers/aisdlc-aws.html"},
 {tab:"FHIR interoperability",domain:"Healthcare · UnitedHealth Group (Optum)",title:"HL7 FHIR interoperability platform",
  text:"A secure, large-scale platform for exchanging clinical data with healthcare partners through standards-based FHIR APIs.",
  tiers:[
