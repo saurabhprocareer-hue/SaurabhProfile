@@ -1,34 +1,33 @@
-# saurabhProfile
+# SaurabhProfile
 
-Personal profile website for **Saurabh Singhal** — Engineering Manager · Cloud Transformation · AI Orchestration.
+Personal profile website for **Saurabh Singhal**, Engineering Manager · AI & Data Platforms · Cloud Transformation.
 
-A static site (plain HTML/CSS/JS, no build step) with sections for achievements, latest learning & certificates, white papers, design architecture, experience and contact.
+A static site (plain HTML, CSS and JavaScript, no build step) with sections for achievements, current focus, certifications, white papers, architecture, experience and contact. It is served at [saurabh.net.in](https://saurabh.net.in) through GitHub Pages.
 
 ## Structure
 
 ```
 index.html                       Profile site
 whitepapers/us-healthcare.html   White paper: Medical Tourism to India
-README.md
+CNAME                            Custom domain for GitHub Pages
 ```
 
 ## Updating content
 
-All profile content lives in the **DATA** block near the bottom of `index.html`. Add an object to the relevant list and the page renders it automatically:
+All profile content lives in the **DATA** block near the bottom of `index.html`. Add or edit an entry in the relevant list and the page renders it automatically.
 
 | List | Section |
 |---|---|
-| `ACHIEVEMENTS` | Achievements (filterable by `category`) |
-| `LEARNING` | Latest learning timeline |
-| `CERTIFICATES` | Certificates & education (optional `link`) |
+| `STATS` | Headline figures under the hero |
+| `ACHIEVEMENTS` | Achievements, filterable by `category` |
+| `LEARNING` | Current focus timeline |
+| `CERTIFICATES` | Certifications and education (optional `link`) |
 | `WHITEPAPERS` | White papers (`status`, `date`, `link`) |
-| `ARCHITECTURE` | Design architecture (`layers` are drawn as a diagram) |
-| `EXPERIENCE`, `TOOLKIT` | Experience and technology toolkit |
+| `ARCHITECTURE` | Architecture designs: each has `tiers` (drawn top to bottom, `core:true` highlights a tier), `decisions`, `outcomes` and `tech` |
+| `EXPERIENCE`, `TOOLKIT` | Experience timeline and skills |
 
-To add a new white paper, create `whitepapers/<name>.html` (copy `us-healthcare.html` as a template) and add an entry to `WHITEPAPERS` with `link:"whitepapers/<name>.html"`.
+To add a white paper, create `whitepapers/<name>.html` (use `us-healthcare.html` as a template) and add an entry to `WHITEPAPERS` with `link:"whitepapers/<name>.html"`.
 
-## Publishing with GitHub Pages
+## Publishing
 
-1. Push this repo to GitHub.
-2. Go to **Settings → Pages**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`.
-3. The site will be live at `https://<username>.github.io/saurabhProfile/`.
+The site deploys from the `main` branch root via **Settings → Pages**. The `CNAME` file keeps the custom domain configured.
